@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPT Auto Generator — Surat Perintah Tugas</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- SheetJS for Excel import/export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- html2pdf for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+</head>
+
+<body>
+
+  <!-- ======== APP HEADER ======== -->
+  <header class="app-header no-print">
+    <div>
+      <h1>📋 SPT Auto Generator</h1>
+      <div class="subtitle">Buat Surat Perintah Tugas dengan cepat &amp; rapi</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost btn-sm" onclick="importJSON()" title="Import data JSON">📂 Import JSON</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportJSON()" title="Export data JSON">💾 Export JSON</button>
+      <button class="btn btn-ghost btn-sm" onclick="resetForm()" title="Reset semua data">🗑️ Reset</button>
+    </div>
+  </header>
+
+  <div class="app-container">
+
+    <!-- ======== FORM PANEL ======== -->
+    <aside class="form-panel no-print">
+
+      <!-- Nomor Surat -->
+      <div class="form-section">
+        <div class="section-title">Nomor Surat</div>
+        <div class="form-group">
+          <label>Nomor Surat Tugas</label>
+          <input type="text" id="nomorSurat" oninput="updateNomor(this.value)"
+            placeholder="cth: 000.1.2.3/47780/205.5/2025">
+        </div>
+      </div>
+
+      <!-- Dasar Hukum -->
+      <div class="form-section">
+        <div class="section-title">Dasar Hukum</div>
+        <div id="dasarList"></div>
+        <button class="btn btn-outline btn-sm" onclick="addDasar()">+ Tambah Dasar</button>
+      </div>
+
+      <!-- PENGATURAN TAMPILAN & KOP -->
+      <details class="form-section"
+        style="margin-bottom: 20px; border: 1px solid #ddd; padding: 10px; border-radius: 4px;">
+        <summary style="cursor:pointer; font-weight:bold; color: #007bff; margin-bottom: 10px;">⚙️ Pengaturan Tampilan &
+          KOP</summary>
+
+        <div class="form-group">
+          <label>Jenis Font</label>
+          <select id="fontFamily" onchange="updateStyle()">
+            <option value="'Times New Roman', Times, serif">Times New Roman</option>
+            <option value="Arial, Helvetica, sans-serif">Arial</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Ukuran Font (pt)</label>
+          <input type="number" id="fontSize" value="12" min="8" max="16" oninput="updateStyle()">
+        </div>
+
+        <div class="form-group">
+          <label>Upload Logo KOP</label>
+          <input type="file" id="kopLogoInput" accept="image/*" onchange="updateKopLogo(this)">
+          <small style="display:block; color:#666; margin-top:4px;">Biarkan kosong untuk pakai default</small>
+        </div>
+
+        <div class="form-group">
+          <label>KOP Baris 1 (Instansi Induk)</label>
+          <div style="display:flex; gap:8px; margin-bottom:4px">
+            <select id="kopFont1" onchange="updateKopStyle()" style="width:60%">
+              <option value="'Times New Roman', Times, serif">Times New Roman</option>
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+            </select>
+            <input type="number" id="kopSize1" value="12" onchange="updateKopStyle()" style="width:40%">
+          </div>
+          <input type="text" id="kopLine1" value="PEMERINTAH PROVINSI JAWA TIMUR" oninput="updateKopText()">
+        </div>
+
+        <div class="form-group">
+          <label>KOP Baris 2 (Nama Instansi)</label>
+          <div style="display:flex; gap:8px; margin-bottom:4px">
+            <select id="kopFont2" onchange="updateKopStyle()" style="width:60%">
+              <option value="'Times New Roman', Times, serif">Times New Roman</option>
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+            </select>
+            <input type="number" id="kopSize2" value="14" onchange="updateKopStyle()" style="width:40%">
+          </div>
+          <input type="text" id="kopLine2" value="BADAN PENGEMBANGAN SUMBER DAYA MANUSIA" oninput="updateKopText()">
+        </div>
+
+        <div class="form-group">
+          <label>KOP Baris 3 (Alamat)</label>
+          <div style="display:flex; gap:8px; margin-bottom:4px">
+            <select id="kopFont3" onchange="updateKopStyle()" style="width:60%">
+              <option value="'Times New Roman', Times, serif">Times New Roman</option>
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+            </select>
+            <input type="number" id="kopSize3" value="9" onchange="updateKopStyle()" style="width:40%">
+          </div>
+          <input type="text" id="kopLine3" value="Jalan Balongsari Tama, Tandes, Surabaya, Jawa Timur (60186)"
+            oninput="updateKopText()">
+        </div>
+
+        <div class="form-group">
+          <label>KOP Baris 4 (Telepon/Fax)</label>
+          <div style="display:flex; gap:8px; margin-bottom:4px">
+            <select id="kopFont4" onchange="updateKopStyle()" style="width:60%">
+              <option value="'Times New Roman', Times, serif">Times New Roman</option>
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+            </select>
+            <input type="number" id="kopSize4" value="9" onchange="updateKopStyle()" style="width:40%">
+          </div>
+          <input type="text" id="kopLine4" value="Telepon (031) 7412278 Faksimile (031) 7412279"
+            oninput="updateKopText()">
+        </div>
+
+        <div class="form-group">
+          <label>KOP Baris 5 (Laman/Email)</label>
+          <div style="display:flex; gap:8px; margin-bottom:4px">
+            <select id="kopFont5" onchange="updateKopStyle()" style="width:60%">
+              <option value="'Times New Roman', Times, serif">Times New Roman</option>
+              <option value="Arial, Helvetica, sans-serif">Arial</option>
+            </select>
+            <input type="number" id="kopSize5" value="9" onchange="updateKopStyle()" style="width:40%">
+          </div>
+          <input type="text" id="kopLine5" value="Laman bpsdm.jatimprov.go.id, Pos-el humas-bpsdm@jatimprov.go.id"
+            oninput="updateKopText()">
+        </div>
+      </details>
+
+      <!-- Daftar Personil -->
+      <div class="form-section">
+        <div class="section-title">Daftar Personil</div>
+        <div class="excel-actions">
+          <button class="btn btn-outline btn-sm" onclick="downloadExcelTemplate()" title="Download template Excel">📥
+            Download Template Excel</button>
+          <button class="btn btn-outline btn-sm" onclick="uploadExcel()" title="Upload personil dari Excel">📤 Upload
+            dari Excel</button>
+        </div>
+        <div id="personilList"></div>
+        <button class="btn btn-outline btn-sm" onclick="addPersonil()">+ Tambah Personil</button>
+      </div>
+
+      <!-- Tujuan -->
+      <div class="form-section">
+        <div class="section-title">Tujuan / Untuk</div>
+        <div class="form-group">
+          <label>Tujuan Tugas</label>
+          <textarea id="tujuanDeskripsi" rows="3" oninput="updateTujuanField('deskripsi', this.value)"
+            placeholder="cth: Melaksanakan Tugas sebagai Panitia Pelaksanaan Kegiatan Evaluasi Dampak Diklat Tahap II Tahun 2025"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Alamat / Tempat</label>
+          <textarea id="tujuanAlamat" rows="2" oninput="updateTujuanField('alamat', this.value)"
+            placeholder="cth: Savana Hotel & Convention Jl. Letjen Sutoyo No 30 — 34, Rampal Celaket, Klojen, Kota Malang, Jawa Timur"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Hari dan Tanggal Pelaksanaan</label>
+          <input type="text" id="tujuanHariTanggal" oninput="updateTujuanField('hariTanggal', this.value)"
+            placeholder="cth: Rabu dan Kamis, tanggal 15 dan 16 Oktober 2025">
+        </div>
+        <div class="form-group">
+          <label>Kalimat Penutup</label>
+          <textarea id="penutup" rows="2" oninput="updatePenutup(this.value)"
+            placeholder="Demikian untuk dilaksanakan dengan penuh tanggung jawab."></textarea>
+        </div>
+      </div>
+
+      <!-- Penandatangan -->
+      <div class="form-section">
+        <div class="section-title">Penandatangan</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Kota</label>
+            <input type="text" id="ttdKota" oninput="updateTTD('kota', this.value)" placeholder="Surabaya">
+          </div>
+          <div class="form-group">
+            <label>Tanggal</label>
+            <input type="date" id="ttdTanggal" oninput="updateTTD('tanggal', this.value)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Jabatan Penandatangan</label>
+          <textarea id="ttdJabatan" rows="2" oninput="updateTTD('jabatanAtasan', this.value)"
+            placeholder="cth: Kepala Badan Pengembangan Sumber Daya Manusia Provinsi Jawa Timur"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Nama Penandatangan</label>
+          <input type="text" id="ttdNama" oninput="updateTTD('nama', this.value)"
+            placeholder="Nama lengkap beserta gelar">
+        </div>
+        <div class="form-group">
+          <label>Pangkat/Golongan</label>
+          <input type="text" id="ttdPangkat" oninput="updateTTD('pangkat', this.value)"
+            placeholder="cth: Pembina Utama Muda (IV/c)">
+        </div>
+        <div class="form-group">
+          <label>NIP</label>
+          <input type="text" id="ttdNip" oninput="updateTTD('nip', this.value)" placeholder="NIP Penandatangan">
+        </div>
+      </div>
+
+      <!-- Action Bar -->
+      <div class="action-bar">
+        <button class="btn btn-primary" onclick="cetakSPT()" title="Print via browser (Ctrl+P)">🖨️ Print</button>
+      </div>
+
+    </aside>
+
+    <!-- ======== PREVIEW PANEL ======== -->
+    <main class="preview-panel" id="previewContainer">
+      <!-- A4 pages rendered here by JS -->
+    </main>
+
+  </div>
+
+  <script src="logo.js"></script>
+  <script src="personnel_data.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
